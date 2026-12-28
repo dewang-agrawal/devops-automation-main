@@ -1,1 +1,1 @@
-# devops-automations
+# devops-automation
