@@ -47,6 +47,25 @@ pipeline {
                 '''
             }
         }
+        stage('Verify EKS Connection') {
+    steps {
+        sh '''
+            echo "Updating kubeconfig..."
+
+            aws eks update-kubeconfig \
+                --region eu-north-1 \
+                --name jenkins-eks-cluster
+
+            echo "Checking EKS nodes..."
+
+            kubectl get nodes
+
+            echo "Checking Kubernetes namespace..."
+
+            kubectl get pods -n default
+        '''
+    }
+}
 
         stage('Deploy to EKS') {
             steps {
