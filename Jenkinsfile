@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -47,51 +48,28 @@ pipeline {
                 '''
             }
         }
-        stage('Verify EKS Connection') {
-    steps {
-        sh '''
-            echo "Updating kubeconfig..."
-
-            aws eks update-kubeconfig \
-                --region eu-north-1 \
-                --name jenkins-eks-cluster
-
-            echo "Checking EKS nodes..."
-
-            kubectl get nodes
-
-            echo "Checking Kubernetes namespace..."
-
-            kubectl get pods -n default
-        '''
-    }
-}
 
         stage('Deploy to EKS') {
             steps {
                 sh '''
-                    echo "Updating EKS kubeconfig..."
+                    echo "Updating kubeconfig..."
 
                     aws eks update-kubeconfig \
                         --region ${AWS_REGION} \
                         --name ${EKS_CLUSTER_NAME}
 
-                    echo "Checking Kubernetes connection..."
-
-                    kubectl get nodes
-
                     echo "Applying Kubernetes deployment..."
 
                     kubectl apply -f deploymentservice.yaml
 
-                    echo "Waiting for Spring Boot deployment..."
+                    echo "Waiting for deployment rollout..."
 
                     kubectl rollout status deployment/spring-boot-k8s-deployment \
                         --timeout=180s
 
                     echo "Checking application pods..."
 
-                    kubectl get pods
+                    kubectl get pods -o wide
 
                     echo "Checking Kubernetes services..."
 
