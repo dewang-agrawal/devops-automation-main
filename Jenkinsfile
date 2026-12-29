@@ -1,4 +1,4 @@
-
+```groovy
 pipeline {
     agent any
 
@@ -12,6 +12,7 @@ pipeline {
         ECR_REPOSITORY = 'cicd-pipleline'
         ECR_REGISTRY = '160071257600.dkr.ecr.eu-north-1.amazonaws.com'
         IMAGE_TAG = 'latest'
+        EKS_CLUSTER_NAME = 'jenkins-eks-cluster'
     }
 
     stages {
@@ -48,15 +49,48 @@ pipeline {
             }
         }
 
-        stage('Deploy to k8s') {
+        stage('Deploy to EKS') {
             steps {
-                script {
-                    kubernetesDeploy(
-                        configs: 'deploymentservice.yaml',
-                        kubeconfigId: 'k8sconfigpwd'
-                    )
-                }
+                sh '''
+                    echo "Updating EKS kubeconfig..."
+
+                    aws eks update-kubeconfig \
+                        --region ${AWS_REGION} \
+                        --name ${EKS_CLUSTER_NAME}
+
+                    echo "Checking Kubernetes connection..."
+
+                    kubectl get nodes
+
+                    echo "Applying Kubernetes deployment..."
+
+                    kubectl apply -f deploymentservice.yaml
+
+                    echo "Waiting for Spring Boot deployment..."
+
+                    kubectl rollout status deployment/spring-boot-k8s-deployment \
+                        --timeout=180s
+
+                    echo "Checking application pods..."
+
+                    kubectl get pods
+
+                    echo "Checking Kubernetes services..."
+
+                    kubectl get services
+                '''
             }
         }
     }
+
+    post {
+        success {
+            echo 'Spring Boot application successfully deployed to Amazon EKS!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Please check the Jenkins console output.'
+        }
+    }
 }
+```
